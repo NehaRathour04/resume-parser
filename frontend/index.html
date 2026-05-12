@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CV Parser</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f4f0;
+      --surface: #ffffff;
+      --card: #ffffff;
+      --border: #e2e0d8;
+      --border-dark: #c8c5bc;
+      --accent: #1a1a2e;
+      --accent-mid: #4a4a6a;
+      --highlight: #e8642c;
+      --highlight-soft: #fdf0ea;
+      --text: #1a1a2e;
+      --muted: #7a7870;
+      --tag-bg: #f0efe9;
+      --mono: 'IBM Plex Mono', monospace;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      padding: 20px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .logo {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      letter-spacing: -0.3px;
+    }
+    .logo em { color: var(--highlight); font-style: normal; }
+    .header-note {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* ── MAIN ── */
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 64px 24px;
+    }
+
+    /* ── UPLOAD SECTION ── */
+    #upload-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 40px;
+    }
+
+    .headline { text-align: center; }
+    .headline h1 {
+      font-size: clamp(36px, 5vw, 58px);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -2px;
+      margin-bottom: 14px;
+      color: var(--text);
+    }
+    .headline h1 .hl { color: var(--highlight); }
+    .headline p {
+      color: var(--muted);
+      font-size: 16px;
+      font-weight: 300;
+    }
+    .headline .constraint {
+      display: inline-block;
+      margin-top: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--tag-bg);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 4px;
+    }
+
+    /* ── DROP ZONE ── */
+    #drop-zone {
+      width: 100%;
+      max-width: 520px;
+      border: 1.5px dashed var(--border-dark);
+      border-radius: 12px;
+      padding: 52px 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: var(--surface);
+    }
+    #drop-zone:hover, #drop-zone.drag-over {
+      border-color: var(--highlight);
+      background: var(--highlight-soft);
+    }
+    #drop-zone.drag-over { transform: scale(1.01); }
+    #drop-zone.has-file { border-style: solid; border-color: var(--accent); }
+
+    .upload-icon {
+      width: 48px; height: 48px;
+      margin: 0 auto 18px;
+      background: var(--tag-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .upload-icon svg { width: 22px; height: 22px; color: var(--accent-mid); }
+
+    .drop-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    .drop-sub { font-size: 13px; color: var(--muted); margin-bottom: 22px; }
+    .file-name {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--highlight);
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    #file-input { display: none; }
+
+    .btn-upload {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 11px 26px;
+      background: var(--accent);
+      color: white;
+      border: none; border-radius: 8px;
+      font-size: 14px; font-weight: 500;
+      font-family: 'Outfit', sans-serif;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .btn-upload:hover { background: var(--accent-mid); }
+
+    .btn-parse {
+      display: none;
+      align-items: center; gap: 8px;
+      padding: 11px 26px;
+      background: var(--highlight);
+      color: white;
+      border: none; border-radius: 8px;
+      font-size: 14px; font-weight: 600;
+      font-family: 'Outfit', sans-serif;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .btn-parse:hover { background: #d0541f; }
+
+    .upload-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+    /* ── LOADING ── */
+    #loading-section {
+      display: none; flex-direction: column;
+      align-items: center; gap: 20px;
+      text-align: center; padding: 80px 0;
+    }
+    .spinner-ring {
+      width: 40px; height: 40px;
+      border: 2px solid var(--border);
+      border-top-color: var(--highlight);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-title { font-size: 18px; font-weight: 600; }
+    .loading-steps { font-family: var(--mono); font-size: 12px; color: var(--muted); line-height: 2.2; }
+    .loading-steps span { display: block; opacity: 0; animation: fadeUp 0.4s ease forwards; }
+    .loading-steps span:nth-child(1) { animation-delay: 0.2s; }
+    .loading-steps span:nth-child(2) { animation-delay: 1.4s; }
+    @keyframes fadeUp { from { opacity:0; transform: translateY(4px); } to { opacity:1; transform: none; } }
+
+    /* ── ERROR ── */
+    #error-section {
+      display: none; flex-direction: column;
+      align-items: center; gap: 16px;
+      text-align: center; padding: 60px 0;
+    }
+    .error-box {
+      background: #fff5f5;
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      padding: 24px 32px; max-width: 460px;
+    }
+    .error-title { font-weight: 600; color: #dc2626; margin-bottom: 8px; font-size: 15px; }
+    .error-msg { color: var(--muted); font-size: 13px; font-family: var(--mono); line-height: 1.6; }
+    .btn-retry {
+      padding: 9px 22px; background: transparent;
+      border: 1px solid var(--border-dark); border-radius: 8px;
+      color: var(--text); font-family: 'Outfit', sans-serif;
+      font-size: 13px; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-retry:hover { border-color: var(--accent); }
+
+    /* ── RESULT SECTION ── */
+    #result-section { display: none; }
+
+    .result-header {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px; gap: 12px; flex-wrap: wrap;
+    }
+    .result-header h2 {
+      font-size: 18px; font-weight: 600;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .result-header h2 span {
+      font-family: var(--mono); font-size: 11px;
+      font-weight: 400; color: var(--muted);
+      background: var(--tag-bg); border: 1px solid var(--border);
+      padding: 3px 10px; border-radius: 4px;
+    }
+    .btn-new {
+      padding: 8px 18px; background: transparent;
+      border: 1px solid var(--border-dark); border-radius: 8px;
+      color: var(--muted); font-family: 'Outfit', sans-serif;
+      font-size: 13px; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-new:hover { color: var(--text); border-color: var(--accent); }
+
+    /* ── PROFILE HERO ── */
+    .profile-hero {
+      background: var(--accent);
+      border-radius: 12px;
+      padding: 36px 40px;
+      margin-bottom: 20px;
+      display: flex; align-items: flex-start; gap: 28px;
+      color: white;
+    }
+    .avatar {
+      width: 64px; height: 64px; border-radius: 10px;
+      background: var(--highlight);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--mono); font-size: 22px; font-weight: 500;
+      color: white; flex-shrink: 0; letter-spacing: -1px;
+    }
+    .profile-info { flex: 1; min-width: 0; }
+    .profile-name {
+      font-size: 26px; font-weight: 700;
+      letter-spacing: -0.5px; margin-bottom: 4px;
+    }
+    .profile-title { color: rgba(255,255,255,0.6); font-size: 14px; font-weight: 400; margin-bottom: 18px; }
+    .profile-contacts { display: flex; flex-wrap: wrap; gap: 20px; }
+    .contact-item {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 13px; color: rgba(255,255,255,0.7);
+      text-decoration: none; transition: color 0.15s;
+      font-family: var(--mono);
+    }
+    .contact-item:hover { color: white; }
+    .contact-item svg { width: 13px; height: 13px; opacity: 0.6; flex-shrink: 0; }
+
+    /* ── GRID ── */
+    .result-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    }
+    @media (max-width: 680px) {
+      .result-grid { grid-template-columns: 1fr; }
+      .profile-hero { flex-direction: column; gap: 16px; }
+    }
+    .card-full { grid-column: 1 / -1; }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px; padding: 24px;
+    }
+    .card-label {
+      font-family: var(--mono); font-size: 10px; font-weight: 500;
+      text-transform: uppercase; letter-spacing: 1.5px;
+      color: var(--muted); margin-bottom: 16px;
+    }
+
+    /* ── SKILLS ── */
+    .skills-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+    .skill-tag {
+      font-size: 13px; padding: 5px 12px;
+      border-radius: 6px; background: var(--tag-bg);
+      border: 1px solid var(--border); color: var(--text);
+      font-weight: 400; transition: all 0.15s;
+    }
+    .skill-tag:hover { border-color: var(--highlight); color: var(--highlight); }
+
+    /* ── EXPERIENCE ── */
+    .exp-list { display: flex; flex-direction: column; gap: 20px; }
+    .exp-item { display: flex; gap: 14px; }
+    .exp-dot-col { display: flex; flex-direction: column; align-items: center; padding-top: 5px; }
+    .exp-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--highlight); flex-shrink: 0; }
+    .exp-line { flex: 1; width: 1px; background: var(--border); margin-top: 5px; }
+    .exp-item:last-child .exp-line { display: none; }
+    .exp-content { flex: 1; }
+    .exp-role { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+    .exp-company { color: var(--highlight); font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+    .exp-duration {
+      font-family: var(--mono); font-size: 11px;
+      color: var(--muted); margin-bottom: 8px;
+    }
+    .exp-desc { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+    /* ── EDUCATION ── */
+    .edu-list { display: flex; flex-direction: column; gap: 12px; }
+    .edu-item {
+      padding: 14px 16px; background: var(--bg);
+      border-radius: 8px; border: 1px solid var(--border);
+    }
+    .edu-degree { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+    .edu-school { font-size: 13px; color: var(--muted); }
+    .edu-year { font-family: var(--mono); font-size: 11px; color: var(--highlight); margin-top: 4px; }
+
+    /* ── PROJECTS ── */
+    .project-list { display: flex; flex-direction: column; gap: 12px; }
+    .project-item {
+      padding: 14px 16px; background: var(--bg);
+      border-radius: 8px; border: 1px solid var(--border);
+      transition: border-color 0.15s;
+    }
+    .project-item:hover { border-color: var(--border-dark); }
+    .project-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .project-desc { font-size: 13px; color: var(--muted); margin-bottom: 8px; line-height: 1.6; }
+    .project-techs { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tech-tag {
+      font-family: var(--mono); font-size: 11px;
+      padding: 2px 9px; border-radius: 4px;
+      background: var(--highlight-soft);
+      color: var(--highlight);
+      border: 1px solid rgba(232,100,44,0.2);
+    }
+
+    /* ── SUMMARY ── */
+    .summary-text {
+      font-size: 14px; color: var(--muted); line-height: 1.8;
+      border-left: 2px solid var(--highlight); padding-left: 16px;
+    }
+
+    /* ── PILLS ── */
+    .pill-list { display: flex; flex-wrap: wrap; gap: 7px; }
+    .pill {
+      font-size: 13px; padding: 5px 13px;
+      border-radius: 6px; border: 1px solid var(--border);
+      color: var(--text); background: var(--tag-bg);
+    }
+
+    .empty { color: var(--muted); font-size: 13px; font-style: italic; }
+
+    /* ── DOWNLOAD BAR ── */
+    .download-bar {
+      margin-top: 20px; padding: 14px 20px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex; align-items: center;
+      justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .download-info {
+      font-family: var(--mono); font-size: 12px; color: var(--muted);
+    }
+    .btn-download {
+      padding: 8px 20px; background: var(--accent); color: white;
+      border: none; border-radius: 7px;
+      font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: background 0.2s;
+    }
+    .btn-download:hover { background: var(--accent-mid); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">cv<em>_</em>parser</div>
+  <div class="header-note">powered by LLaMA 3.1 via Groq</div>
+</header>
+
+<main>
+
+  <!-- UPLOAD -->
+  <section id="upload-section">
+    <div class="headline">
+      <h1>Drop a PDF.<br/>Get structured <span class="hl">data.</span></h1>
+      <p>Parses any resume layout — extracts name, skills, experience, education and more.</p>
+      <span class="constraint">PDF only · digital files · max 10MB</span>
+    </div>
+
+    <div id="drop-zone">
+      <div class="upload-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="12" y1="18" x2="12" y2="12"/>
+          <polyline points="9 15 12 12 15 15"/>
+        </svg>
+      </div>
+      <p class="drop-title">Drag your resume PDF here</p>
+      <p class="drop-sub">or click to select a file</p>
+      <p class="file-name" id="file-name-display"></p>
+      <input type="file" id="file-input" accept=".pdf,application/pdf" />
+      <div class="upload-actions">
+        <button class="btn-upload" id="btn-choose" onclick="document.getElementById('file-input').click()">Choose PDF</button>
+        <button class="btn-parse" id="btn-parse" onclick="startParse()">Parse Resume →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOADING -->
+  <section id="loading-section">
+    <div class="spinner-ring"></div>
+    <div class="loading-title">Parsing resume...</div>
+    <div class="loading-steps">
+      <span>→ extracting text from PDF</span>
+      <span>→ sending to LLaMA 3.1 for analysis</span>
+    </div>
+  </section>
+
+  <!-- ERROR -->
+  <section id="error-section">
+    <div class="error-box">
+      <div class="error-title">Could not parse resume</div>
+      <div class="error-msg" id="error-msg"></div>
+    </div>
+    <button class="btn-retry" onclick="reset()">← Try another file</button>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result-section">
+    <div class="result-header">
+      <h2>Parsed result <span id="res-filename"></span></h2>
+      <button class="btn-new" onclick="reset()">← Parse another</button>
+    </div>
+
+    <div class="profile-hero">
+      <div class="avatar" id="res-avatar">?</div>
+      <div class="profile-info">
+        <div class="profile-name" id="res-name">—</div>
+        <div class="profile-title" id="res-title">—</div>
+        <div class="profile-contacts" id="res-contacts"></div>
+      </div>
+    </div>
+
+    <div class="result-grid">
+
+      <div class="card card-full" id="summary-card">
+        <div class="card-label">Summary</div>
+        <p class="summary-text" id="res-summary"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Skills</div>
+        <div class="skills-wrap" id="res-skills"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Languages</div>
+        <div class="pill-list" id="res-languages"></div>
+        <div class="card-label" style="margin-top:20px">Certifications</div>
+        <div class="pill-list" id="res-certs"></div>
+      </div>
+
+      <div class="card card-full">
+        <div class="card-label">Experience</div>
+        <div class="exp-list" id="res-experience"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Education</div>
+        <div class="edu-list" id="res-education"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Projects</div>
+        <div class="project-list" id="res-projects"></div>
+      </div>
+
+    </div>
+
+    <div class="download-bar">
+      <span class="download-info">→ structured JSON ready</span>
+      <button class="btn-download" id="btn-download">Download JSON</button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  const API = 'http://localhost:8000';
+  let parsedData = null;
+  let selectedFile = null;
+
+  // ── File selection ──
+  const zone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('file-input');
+  const btnParse = document.getElementById('btn-parse');
+  const btnChoose = document.getElementById('btn-choose');
+  const fileNameDisplay = document.getElementById('file-name-display');
+
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) selectFile(file);
+  });
+
+  fileInput.addEventListener('change', e => {
+    if (e.target.files[0]) selectFile(e.target.files[0]);
+  });
+
+  function selectFile(file) {
+    if (!file.name.endsWith('.pdf') && file.type !== 'application/pdf') {
+      alert('Only PDF files are supported.');
+      return;
+    }
+    selectedFile = file;
+    fileNameDisplay.textContent = file.name;
+    fileNameDisplay.style.display = 'block';
+    zone.classList.add('has-file');
+    btnParse.style.display = 'inline-flex';
+    btnChoose.textContent = 'Change file';
+  }
+
+  // ── Parse ──
+  async function startParse() {
+    if (!selectedFile) return;
+    showSection('loading');
+
+    const formData = new FormData();
+    formData.append('file', selectedFile);
+
+    try {
+      const res = await fetch(`${API}/parse`, { method: 'POST', body: formData });
+      const data = await res.json();
+      if (!res.ok) { showError(data.detail || 'Upload failed.'); return; }
+      parsedData = data;
+      renderResult(data);
+      showSection('result');
+    } catch {
+      showError('Cannot reach the server.\nMake sure the backend is running:\n  uvicorn main:app --reload --port 8000');
+    }
+  }
+
+  // ── Render ──
+  function renderResult(d) {
+    const initials = (d.name || '?').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+    document.getElementById('res-avatar').textContent = initials;
+    document.getElementById('res-name').textContent = d.name || 'Unknown';
+    document.getElementById('res-title').textContent = d.title || '';
+    document.getElementById('res-filename').textContent = selectedFile?.name || '';
+
+    const contacts = document.getElementById('res-contacts');
+    contacts.innerHTML = '';
+    [
+      { val: d.email, icon: mailIcon(), href: `mailto:${d.email}` },
+      { val: d.phone, icon: phoneIcon(), href: `tel:${d.phone}` },
+      { val: d.location, icon: locationIcon(), href: null },
+      { val: d.linkedin, icon: linkIcon(), href: d.linkedin, label: 'LinkedIn' },
+      { val: d.github, icon: linkIcon(), href: d.github, label: 'GitHub' },
+    ].forEach(c => {
+      if (!c.val) return;
+      const el = c.href ? document.createElement('a') : document.createElement('span');
+      el.className = 'contact-item';
+      if (c.href) { el.href = c.href; el.target = '_blank'; el.rel = 'noopener'; }
+      el.innerHTML = `${c.icon}<span>${esc(c.label || c.val)}</span>`;
+      contacts.appendChild(el);
+    });
+
+    const summaryCard = document.getElementById('summary-card');
+    if (d.summary) {
+      document.getElementById('res-summary').textContent = d.summary;
+      summaryCard.style.display = '';
+    } else {
+      summaryCard.style.display = 'none';
+    }
+
+    document.getElementById('res-skills').innerHTML = (d.skills?.length)
+      ? d.skills.map(s => `<span class="skill-tag">${esc(s)}</span>`).join('')
+      : `<span class="empty">not listed</span>`;
+
+    const expEl = document.getElementById('res-experience');
+    expEl.innerHTML = (d.experience?.length)
+      ? d.experience.map(e => `
+          <div class="exp-item">
+            <div class="exp-dot-col"><div class="exp-dot"></div><div class="exp-line"></div></div>
+            <div class="exp-content">
+              <div class="exp-role">${esc(e.role||'')}</div>
+              <div class="exp-company">${esc(e.company||'')}</div>
+              <div class="exp-duration">${esc(e.duration||'')}</div>
+              <div class="exp-desc">${esc(e.description||'')}</div>
+            </div>
+          </div>`).join('')
+      : `<span class="empty">not listed</span>`;
+
+    document.getElementById('res-education').innerHTML = (d.education?.length)
+      ? d.education.map(e => `
+          <div class="edu-item">
+            <div class="edu-degree">${esc(e.degree||'')}</div>
+            <div class="edu-school">${esc(e.institution||'')}</div>
+            <div class="edu-year">${esc(e.year||'')}</div>
+          </div>`).join('')
+      : `<span class="empty">not listed</span>`;
+
+    document.getElementById('res-projects').innerHTML = (d.projects?.length)
+      ? d.projects.map(p => `
+          <div class="project-item">
+            <div class="project-name">${esc(p.name||'')}</div>
+            <div class="project-desc">${esc(p.description||'')}</div>
+            <div class="project-techs">${(p.tech||[]).map(t=>`<span class="tech-tag">${esc(t)}</span>`).join('')}</div>
+          </div>`).join('')
+      : `<span class="empty">not listed</span>`;
+
+    document.getElementById('res-languages').innerHTML = (d.languages?.length)
+      ? d.languages.map(l => `<span class="pill">${esc(l)}</span>`).join('')
+      : `<span class="empty">not listed</span>`;
+
+    document.getElementById('res-certs').innerHTML = (d.certifications?.length)
+      ? d.certifications.map(c => `<span class="pill">${esc(c)}</span>`).join('')
+      : `<span class="empty">none</span>`;
+
+    document.getElementById('btn-download').onclick = () => {
+      const blob = new Blob([JSON.stringify(parsedData, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${(d.name||'resume').replace(/\s+/g,'_').toLowerCase()}_parsed.json`;
+      a.click();
+    };
+  }
+
+  // ── Helpers ──
+  function showSection(name) {
+    const map = { upload: 'flex', loading: 'flex', error: 'flex', result: 'block' };
+    ['upload','loading','error','result'].forEach(s => {
+      document.getElementById(`${s}-section`).style.display = (s === name) ? map[s] : 'none';
+    });
+  }
+  function showError(msg) {
+    document.getElementById('error-msg').textContent = msg;
+    showSection('error');
+  }
+  function reset() {
+    parsedData = null; selectedFile = null;
+    fileInput.value = '';
+    fileNameDisplay.style.display = 'none';
+    fileNameDisplay.textContent = '';
+    zone.classList.remove('has-file');
+    btnParse.style.display = 'none';
+    btnChoose.textContent = 'Choose PDF';
+    showSection('upload');
+  }
+  function esc(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function mailIcon() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>`; }
+  function phoneIcon() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.75 12a19.79 19.79 0 0 1-3.07-8.67 2 2 0 0 1 1.99-2.18h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.18 6.18l1.22-1.22a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`; }
+  function locationIcon() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`; }
+  function linkIcon() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`; }
+
+  showSection('upload');
+</script>
+</body>
+</html>
